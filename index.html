@@ -77,6 +77,8 @@ button.done{background:var(--ok);border-color:var(--ok);color:#fff}
 <div class="sticky"><div class="row"><button class="primary" type="button" id="save">학생 저장</button><button type="button" id="new">새 학생 입력</button><button type="button" id="statusToggle" aria-expanded="false" aria-controls="status" hidden>▶ 안내 보기</button></div><div id="status" role="status" aria-live="polite" hidden></div></div></section></div>
 <section aria-labelledby="rosterTitle"><h2 id="rosterTitle">학급 정리·내보내기 <span id="count"></span></h2><div class="tablewrap"><table><thead><tr><th>이름</th><th>초안 상태</th><th>초안</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
 <div class="row"><button type="button" id="export" class="primary">학급 엑셀 다운로드</button><button type="button" id="dedupeBtn">중복 문장 검사</button></div>
+<div class="row"><button type="button" id="backupSave">백업 파일 저장 (다른 컴퓨터로 옮기기)</button><button type="button" id="backupLoad">백업 파일 불러오기</button><input type="file" id="backupFile" accept=".json,application/json" hidden></div>
+<p class="secondary">이 컴퓨터에서 [백업 파일 저장]으로 받은 .json 파일을 USB·메일·드라이브로 옮긴 뒤, 다른 컴퓨터에서 [백업 파일 불러오기]로 열면 이어서 작업할 수 있습니다.</p>
 <div class="aibox"><h3>AI로 한 번 더 다듬기</h3>
 <ol class="secondary"><li>[AI 다듬기 요청문 복사]를 눌러 ChatGPT·Claude 같은 AI에 그대로 붙여 넣습니다. 체크한 항목, 현재 초안, 작성 기준이 함께 들어가며, 학생 이름은 표의 위에서부터 매긴 번호(1, 2, 3 …)로 바뀌어 AI에 이름이 전달되지 않습니다.</li><li>AI가 돌려준 답을 아래 칸에 통째로 붙여 넣고 [초안에 반영]을 누릅니다. 번호에 맞는 학생의 초안만 바뀌고, 분량과 기재요령을 다시 검사합니다.</li><li>마음에 들지 않으면 [반영 되돌리기]로 바로 전 초안으로 돌아갑니다.</li></ol>
 <div class="row"><button type="button" id="aiCopy" class="primary">AI 다듬기 요청문 복사 (학급 전체)</button></div>
@@ -797,6 +799,15 @@ function init(){
     try{download(makeXlsx(roster),'중1_행발_학급_관찰기록.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');message('엑셀 다운로드를 시작했습니다.');}
     catch(e){message('엑셀 생성 중 오류가 발생했습니다.',true);}
   };
+  $('backupSave').onclick=()=>{
+    if(dirty()){message('지금 입력 중인 학생을 먼저 [학생 저장]한 뒤 백업하세요.',true);return;}
+    if(!roster.length){message('저장된 학생이 없습니다.',true);return;}
+    const d=new Date(),p=n=>String(n).padStart(2,'0'),stamp=`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`;
+    download(JSON.stringify({type:'wrks-haengbal-class-v2',savedAt:d.toISOString(),roster},null,1),`행발_백업_${stamp}.json`,'application/json');
+    message(`${roster.length}명의 기록을 백업 파일로 저장했습니다. 다른 컴퓨터에서 [백업 파일 불러오기]로 여세요.`);
+  };
+  $('backupLoad').onclick=()=>$('backupFile').click();
+  $('backupFile').onchange=restore;
   $('wipe').onclick=()=>{
     if(!window.confirm('이 컴퓨터에 저장된 학급 기록과 입력 중인 내용을 모두 지웁니다. 되돌릴 수 없습니다. 계속할까요?'))return;
     roster=[];load(null,false);try{localStorage.removeItem(LS);}catch(e){}message('모두 지웠습니다.');
